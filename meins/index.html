@@ -26,7 +26,8 @@ dialog{width:min(90%,380px);background:#172520;color:#f4f7f5;border:1px solid #2
 <section id="cal">
  <div class="card"><div><b id="quote"></b><button class="help" id="more">Noch ein Spruch</button></div></div>
  <div class="row"><button id="prev" aria-label="Voriger Monat">‹</button><b id="month"></b><button id="next" aria-label="Nächster Monat">›</button></div>
- <div id="grid"></div><p class="muted">Tag antippen, um den Termin zu ändern.</p>
+ <div id="grid"></div><p class="muted">Tag antippen, um den Termin zu ändern. Standard: 7:45 bis 8:30 Uhr.</p>
+ <a class="video" id="series" target="_blank" rel="noopener">📅 Täglich 7:45–8:30 in den Google Kalender</a>
  <div id="edit" class="card" hidden><div>
   <b id="eday"></b>
   <label class="muted">Programm<select id="ep"></select></label>
@@ -84,6 +85,8 @@ const key=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,
 const load=()=>{try{return JSON.parse(localStorage.getItem(P+'log'))||{}}catch(e){return {}}};
 const SHORT={a:'Kraft A',b:'Kraft B',s:'Dehnen',r:'Rudern',j:'Laufen',g:'Gehen',v:'Rad',x:'frei'};
 let appt={};try{appt=JSON.parse(localStorage.getItem(P+'appt'))||{}}catch(e){}
+const TIME='07:45';
+const timeOf=k=>appt[k]?.t||TIME;
 const planned=d=>appt[key(d)]?.p||week(d)[d.getDay()];
 const todayPlan=()=>{const d=new Date(),p=planned(d);return p==='x'?week(d)[d.getDay()]:p};
 let shown=new Date(),sel=null;shown.setDate(1);
@@ -95,12 +98,12 @@ function calendar(){
   const k=key(d),day=new Date(d),b=el('button',String(d.getDate())+(log[k]?.ok?' ✅':''),(k===key()?'now ':'')+(k===sel?'sel':''));
   // Vergangene Tage ohne eigenen Termin und ohne Training bleiben leer
   const p=log[k]?.ok?log[k].p:(k>=key()||appt[k])?planned(day):null;
-  if(p)b.append(el('small',SHORT[p]),el('small',appt[k]?.t||''));
-  b.onclick=()=>{sel=k;const a=appt[k]||{};$('#ep').value=planned(day);$('#et').value=a.t||'';render()};
+  if(p)b.append(el('small',SHORT[p]),el('small',p==='x'?'':timeOf(k)));
+  b.onclick=()=>{sel=k;const a=appt[k]||{};$('#ep').value=planned(day);$('#et').value=timeOf(k);render()};
   cells.push(b)}
  $('#grid').replaceChildren(...cells);
  $('#edit').hidden=!sel;if(!sel)return;
- const [y,m,d]=sel.split('-').map(Number),day=new Date(y,m-1,d),p=planned(day),t=appt[sel]?.t;
+ const [y,m,d]=sel.split('-').map(Number),day=new Date(y,m-1,d),p=planned(day),t=timeOf(sel);
  $('#eday').textContent=day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
  const g=$('#gcal');g.hidden=p==='x'||!t;
  if(!g.hidden){const from=new Date(y,m-1,d,...t.split(':').map(Number)),to=new Date(+from+36e5*.75),f=x=>key(x).replace(/-/g,'')+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';
@@ -162,6 +165,7 @@ function render(){
 }
 Object.entries(plan).forEach(([k,v])=>{if(k!=='x'){$('#pick').append(new Option(v.t,k));$('#ep').append(new Option(v.t,k))}});
 $('#ep').append(new Option('Kein Termin (frei)','x'));
+{const k=key().replace(/-/g,'');$('#series').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text=Training&dates='+k+'T074500/'+k+'T083000&recur='+encodeURIComponent('RRULE:FREQ=DAILY')}
 $('#more').onclick=()=>{quote=(quote+1)%QUOTES.length;render()};
 $('#yes').onclick=()=>{const e=entry(),before=e.ok;e.done[asked]=true;$('#ask').close();save();if(!before&&e.ok){$('#praise').textContent=PRAISE[Math.floor(Math.random()*PRAISE.length)];$('#party').showModal()}};
 $('#no').onclick=()=>{$('#askYN').hidden=true;$('#askWhy').hidden=false};
