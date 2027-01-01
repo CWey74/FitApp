@@ -13,9 +13,14 @@ nav button,.row button{flex:1}button.on{background:#1f8a63;border-color:#1f8a63}
 .card .help{margin-top:8px;padding:8px 12px;font-size:14px}.panel{margin-top:8px}.panel svg{width:100%;max-width:320px;display:block;margin:auto}
 .clock{font-size:34px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}.panel .row{margin:6px 0}
 .video{display:block;text-align:center;color:#8fd6b5;padding:10px}
+nav button{padding:12px 2px;font-size:14px}#month{flex:2;text-align:center;align-self:center}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#grid span{text-align:center}
+#grid button{padding:6px 0;min-height:58px;font-size:13px;line-height:1.35}#grid button small{display:block;font-size:10px;color:#a5bab1}#grid button.now{border-color:#2fbf87;border-width:2px}#grid button.sel{background:#1f8a63}
+input[type=time]{width:100%}
+[hidden]{display:none!important}#eday{display:block;margin-bottom:8px}
 </style></head><body><main>
 <h1>Mein Training</h1><div class="muted" id="streak"></div>
-<nav><button data-v="today" class="on">Heute</button><button data-v="week">Woche</button><button data-v="log">Verlauf</button></nav>
+<nav><button data-v="today" class="on">Heute</button><button data-v="week">Woche</button><button data-v="cal">Kalender</button><button data-v="log">Verlauf</button></nav>
 <section id="today">
  <select id="pick" aria-label="Programm wählen"></select>
  <div class="row"><button id="full">Normal</button><button id="short">Kurz (10 Min.)</button></div>
@@ -25,6 +30,17 @@ nav button,.row button{flex:1}button.on{background:#1f8a63;border-color:#1f8a63}
  <p class="muted">Ruhig und sauber ausführen. Bei Schmerzen abbrechen; Stechen, Ausstrahlen ins Bein oder Taubheit ärztlich abklären lassen. Mit der Rolle nicht auf den unteren Rücken.</p>
 </section>
 <section id="week" hidden></section>
+<section id="cal" hidden>
+ <div class="row"><button id="prev" aria-label="Voriger Monat">‹</button><b id="month"></b><button id="next" aria-label="Nächster Monat">›</button></div>
+ <div id="grid"></div><p class="muted">Tag antippen, um den Termin zu ändern.</p>
+ <div id="edit" class="card" hidden><div>
+  <b id="eday"></b>
+  <label class="muted">Programm<select id="ep"></select></label>
+  <label class="muted">Uhrzeit<input type="time" id="et"></label>
+  <button class="wide on" id="esave">Termin speichern</button>
+  <a class="video" id="gcal" target="_blank" rel="noopener">📅 Mit Erinnerung in den Google Kalender</a>
+ </div></div>
+</section>
 <section id="log" hidden><div class="card"><div><b id="wk"></b><div class="muted">Ziel laut WHO: mindestens 150 Ausdauerminuten pro Woche (anstrengende zählen doppelt), dazu 2 Tage Muskeltraining.</div><label class="muted">Gewicht (kg) <input type="number" id="kg" min="30" max="250"></label></div></div><div id="hist"></div>
  <button class="wide" id="backup">Sicherung speichern</button><button class="wide" id="restore">Sicherung laden</button><input type="file" id="file" accept=".json" hidden>
 </section>
@@ -58,6 +74,30 @@ const winter=['g','a','j','s','r','b','j'],bike=['v','a','j','s','v','b','v']; /
 const week=(d=new Date())=>d.getMonth()>=3&&d.getMonth()<=9?bike:winter;
 const key=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const load=()=>{try{return JSON.parse(localStorage.getItem(P+'log'))||{}}catch(e){return {}}};
+const SHORT={a:'Kraft A',b:'Kraft B',s:'Dehnen',r:'Rudern',j:'Laufen',g:'Gehen',v:'Rad',x:'frei'};
+let appt={};try{appt=JSON.parse(localStorage.getItem(P+'appt'))||{}}catch(e){}
+const planned=d=>appt[key(d)]?.p||week(d)[d.getDay()];
+const todayPlan=()=>{const d=new Date(),p=planned(d);return p==='x'?week(d)[d.getDay()]:p};
+let shown=new Date(),sel=null;shown.setDate(1);
+function calendar(){
+ $('#month').textContent=shown.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+ const cells=['Mo','Di','Mi','Do','Fr','Sa','So'].map(t=>el('span',t,'muted'));
+ for(let i=0;i<(shown.getDay()+6)%7;i++)cells.push(el('span'));
+ for(let d=new Date(shown);d.getMonth()===shown.getMonth();d.setDate(d.getDate()+1)){
+  const k=key(d),day=new Date(d),b=el('button',String(d.getDate())+(log[k]?.ok?' ✅':''),(k===key()?'now ':'')+(k===sel?'sel':''));
+  // Vergangene Tage ohne eigenen Termin und ohne Training bleiben leer
+  const p=log[k]?.ok?log[k].p:(k>=key()||appt[k])?planned(day):null;
+  if(p)b.append(el('small',SHORT[p]),el('small',appt[k]?.t||''));
+  b.onclick=()=>{sel=k;const a=appt[k]||{};$('#ep').value=planned(day);$('#et').value=a.t||'';render()};
+  cells.push(b)}
+ $('#grid').replaceChildren(...cells);
+ $('#edit').hidden=!sel;if(!sel)return;
+ const [y,m,d]=sel.split('-').map(Number),day=new Date(y,m-1,d),p=planned(day),t=appt[sel]?.t;
+ $('#eday').textContent=day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+ const g=$('#gcal');g.hidden=p==='x'||!t;
+ if(!g.hidden){const from=new Date(y,m-1,d,...t.split(':').map(Number)),to=new Date(+from+36e5*.75),f=x=>key(x).replace(/-/g,'')+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';
+  g.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Training: '+plan[p].t)+'&dates='+f(from)+'/'+f(to)}
+}
 let log=load(),today,open_=null,timer={id:null,t0:0,base:0,goal:0};
 // Zeitvorgabe aus dem Text: "3 × 20–30 Sek.", "45 Sek. je Seite", "5 Min." (sonst Stoppuhr)
 const seconds=w=>{const m=w.match(/(\d+)\s*(Sek|Min)/);return m?m[1]*(m[2]==='Min'?60:1):0};
@@ -76,7 +116,7 @@ function panel(name,what){
  row.append(go,zero);p.append(c,row);
  // YouTube-Suche statt fester Videos, so laufen keine Links ins Leere
  const v=el('a','▶ Erklärvideos auf YouTube suchen','video');v.href='https://www.youtube.com/results?search_query='+encodeURIComponent(name.replace(/[:(),]/g,' ')+' richtige Ausführung Physiotherapie');v.target='_blank';v.rel='noopener';p.append(v);return p}
-function entry(){const k=key();if(k!==today){today=k}return log[k]||(log[k]={p:week()[new Date().getDay()],short:false,done:{},min:{}})}
+function entry(){const k=key();if(k!==today){today=k}return log[k]||(log[k]={p:todayPlan(),short:false,done:{},min:{}})}
 const items=e=>e.short?shortPlan:plan[e.p].l;
 const id=(e,i)=>(e.short?'k':e.p)+i;
 const complete=e=>items(e).every((x,i)=>e.done[id(e,i)]);
@@ -95,6 +135,7 @@ function render(){
   b.onclick=ev=>{ev.preventDefault();open_=open_===me?null:me;timer={id:me,t0:0,base:0,goal:seconds(what)};render()};
   t.append(b);if(open_===me)t.append(panel(name,what));
   c.append(box,t);return c}));
+ calendar();
  const x=stats(e),w=weekPoints(),isRun=pid(e)==='j';
  $('#kcal').textContent=!weight()&&!x.garmin?'Für Kalorien: Gewicht unter „Verlauf“ eintragen':'Verbrauch heute: '+(x.garmin?x.kcal+' kcal (Garmin)':'ca. '+x.kcal+' kcal');
  $('#gk').value=e.g?.[pid(e)]?.k||'';$('#gb').value=e.g?.[pid(e)]?.b||'';
@@ -105,7 +146,13 @@ function render(){
  const keys=Object.keys(log).sort().reverse().filter(k=>(Object.values(log[k].done).some(Boolean)||log[k].g||log[k].walk||log[k].run)).slice(0,30);
  $('#hist').replaceChildren(el('h2','Letzte Tage'),...(keys.length?keys.map(k=>{const x=log[k],y=stats(x),c=el('div',null,'card');c.append(el('b',k.split('-').reverse().join('.')),el('div',(x.short?'Kurzprogramm':plan[x.p].t)+(' · '+Math.round(y.min)+' Min. · ca. '+y.kcal+' kcal'+(y.load?' · Belastung '+y.load:''))+(x.ok?' ✅':'')));return c}):[el('p','Noch keine Einträge.','muted')]));
 }
-Object.entries(plan).forEach(([k,v])=>$('#pick').append(new Option(v.t,k)));
+Object.entries(plan).forEach(([k,v])=>{if(k!=='x'){$('#pick').append(new Option(v.t,k));$('#ep').append(new Option(v.t,k))}});
+$('#ep').append(new Option('Kein Termin (frei)','x'));
+$('#prev').onclick=()=>{shown.setMonth(shown.getMonth()-1);sel=null;render()};
+$('#next').onclick=()=>{shown.setMonth(shown.getMonth()+1);sel=null;render()};
+$('#esave').onclick=()=>{appt[sel]={p:$('#ep').value,t:$('#et').value};localStorage.setItem(P+'appt',JSON.stringify(appt));
+ // heutiger Termin gilt auch unter "Heute"
+ if(sel===key()&&appt[sel].p!=='x'&&log[sel]&&!log[sel].ok){log[sel].p=appt[sel].p;log[sel].short=false}save()};
 $('#dur').onchange=ev=>{const e=entry();(e.dur||={})[pid(e)]=Math.max(0,Number(ev.target.value)||0);save()};
 for(const [i,f] of [['#gk','k'],['#gb','b']])$(i).onchange=ev=>{const e=entry();((e.g||={})[pid(e)]||={})[f]=Math.max(0,Number(ev.target.value)||0);save()};
 for(const f of ['walk','run'])$('#'+f).onchange=ev=>{entry()[f]=Math.max(0,Number(ev.target.value)||0);save()};
@@ -113,9 +160,9 @@ $('#kg').onchange=ev=>{localStorage.setItem(P+'kg',ev.target.value);render()};
 $('#pick').onchange=ev=>{const e=entry();e.p=ev.target.value;save()};
 for(const [id,s] of [['#full',false],['#short',true]])$(id).onclick=()=>{const e=entry();if(e.short!==s){e.short=s;save()}};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==b.dataset.v)});
-$('#backup').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log)],{type:'application/json'}));a.download='mein-training-'+key()+'.json';a.click()};
+$('#backup').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({log,appt})],{type:'application/json'}));a.download='mein-training-'+key()+'.json';a.click()};
 $('#restore').onclick=()=>$('#file').click();
-$('#file').onchange=async ev=>{try{const d=JSON.parse(await ev.target.files[0].text());if(!Object.values(d).every(x=>plan[x.p]&&x.done&&x.min))throw 0;if(confirm('Aktuelle Daten ersetzen?')){localStorage.setItem(P+'log',JSON.stringify(d));location.reload()}}catch(e){alert('Keine gültige Sicherung.')}ev.target.value=''};
+$('#file').onchange=async ev=>{try{const f=JSON.parse(await ev.target.files[0].text()),d=f.log||f;if(!Object.values(d).every(x=>plan[x.p]&&x.done&&x.min))throw 0;if(confirm('Aktuelle Daten ersetzen?')){localStorage.setItem(P+'log',JSON.stringify(d));if(f.appt)localStorage.setItem(P+'appt',JSON.stringify(f.appt));location.reload()}}catch(e){alert('Keine gültige Sicherung.')}ev.target.value=''};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
