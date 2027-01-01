@@ -21,7 +21,7 @@ nav button,.row button{flex:1}button.on{background:#1f8a63;border-color:#1f8a63}
  <div class="row"><button id="full">Normal</button><button id="short">Kurz (10 Min.)</button></div>
  <div class="muted" id="prog"></div><div class="track"><div class="fill" id="fill"></div></div>
  <div id="list"></div>
- <div class="card"><div><b id="kcal"></b><div class="muted" id="level"></div><label class="muted">Dauer heute (Min.) <input type="number" id="dur" min="0" max="600"></label><label class="muted">Kalorien laut Garmin (falls vorhanden)<input type="number" id="gk" min="0"></label><label class="muted">Belastung laut Garmin<input type="number" id="gb" min="0"></label></div></div>
+ <div class="card"><div><b id="kcal"></b><div class="muted" id="level"></div><label class="muted" id="durBox">Dauer heute (Min.) <input type="number" id="dur" min="0" max="600"></label><div id="runBox"><label class="muted">Gegangen (Min.)<input type="number" id="walk" min="0" max="600"></label><label class="muted">Gejoggt (Min.)<input type="number" id="run" min="0" max="600"></label></div><label class="muted">Kalorien laut Garmin (falls vorhanden)<input type="number" id="gk" min="0"></label><label class="muted">Belastung laut Garmin<input type="number" id="gb" min="0"></label></div></div>
  <p class="muted">Ruhig und sauber ausführen. Bei Schmerzen abbrechen; Stechen, Ausstrahlen ins Bein oder Taubheit ärztlich abklären lassen. Mit der Rolle nicht auf den unteren Rücken.</p>
 </section>
 <section id="week" hidden></section>
@@ -36,10 +36,10 @@ const plan={
  a:{t:'Rücken und Muskeln A',l:[warm,['Rudern mit Hanteln, vorgebeugt','3 × 10'],['Vierfüßler: Arm und Bein strecken','3 × 8 je Seite'],['Beckenheben auf der Matte','3 × 12'],['Band auseinanderziehen','3 × 15'],['Kniebeugen mit Hanteln','3 × 10'],['Unterarmstütz','3 × 20–30 Sek.'],['Rücken und Hüftbeuger dehnen','5 Min.']]},
  b:{t:'Rücken und Muskeln B',l:[warm,['Kreuzheben mit Hanteln, leicht','3 × 10'],['Rudern mit Band im Sitzen','3 × 12'],['Liegestütze (gern erhöht)','3 × 8'],['Seitstütz','3 × 20 Sek. je Seite'],['Dead Bug (Rückenlage)','3 × 8 je Seite'],['Ausfallschritte','2 × 8 je Seite'],['Schulterdrücken mit Hanteln','2 × 10']]},
  s:{t:'Dehnen und Faszienrolle',l:[['Rolle: oberer Rücken','2 Min.'],['Rolle: Gesäß','1 Min. je Seite'],['Rolle: Oberschenkel und Waden','4 Min.'],['Katze und Kuh','10 ×'],['Hüftbeuger dehnen','45 Sek. je Seite'],['Beinrückseite mit Band dehnen','45 Sek. je Seite'],['Brustkorb öffnen, Seitlage','8 × je Seite']]},
- r:{t:'Rudern',l:[['Locker einrudern','5 Min.'],['Gleichmäßig rudern, Unterhalten noch möglich','20 Min.',1],['Locker ausrudern','3 Min.'],['Beine und Rücken dehnen','5 Min.']]},
- j:{t:'Gehen mit Joggen',l:[['Gehen','10 Min.'],['Joggen','12 Min.'],['Gehen','8 Min.'],['Joggen','12 Min.'],['Ausgehen','8 Min.'],['Waden und Hüfte dehnen','5 Min.']]},
- g:{t:'Spaziergang und Dehnen',l:[['Spazieren gehen','30–60 Min.',1],['Kurz dehnen','5 Min.']]},
- v:{t:'Radfahren',l:[['Radtour in angenehmem Tempo','45 Min. oder mehr',1],['Hüftbeuger und Nacken dehnen','5 Min.']]}
+ r:{t:'Rudern',l:[['Locker einrudern','5 Min.'],['Gleichmäßig rudern, Unterhalten noch möglich','so lange du magst',1],['Locker ausrudern','3 Min.'],['Beine und Rücken dehnen','5 Min.']]},
+ j:{t:'Gehen mit Joggen',l:[['Gehen','so viel du magst'],['Joggen','so viel du magst'],['Waden und Hüfte dehnen','5 Min.']]},
+ g:{t:'Spaziergang und Dehnen',l:[['Spazieren gehen','so lange du magst',1],['Kurz dehnen','5 Min.']]},
+ v:{t:'Radfahren',l:[['Radtour in angenehmem Tempo','so lange du magst',1],['Hüftbeuger und Nacken dehnen','5 Min.']]}
 };
 const shortPlan=[['Katze und Kuh','10 ×'],['Vierfüßler: Arm und Bein strecken','8 je Seite'],['Beckenheben','15 ×'],['Band auseinanderziehen','15 ×'],['Hüftbeuger dehnen','45 Sek. je Seite']];
 // [MET, übliche Dauer in Minuten] je Programm; MET-Werte angelehnt an das Adult Compendium 2024, teils geschätzt
@@ -49,7 +49,8 @@ const level=m=>m<3?'leicht':m<6?'mittel':'anstrengend';
 const dur=e=>e.dur?.[pid(e)]??load_[pid(e)][1];
 const weight=()=>Number(localStorage.getItem(P+'kg'))||0;
 // anteilig nach abgehakten Übungen
-function stats(e){const l=items(e),n=l.filter((x,i)=>e.done[id(e,i)]).length,met=load_[pid(e)][0],min=dur(e)*n/l.length;const g=e.g?.[pid(e)]||{};return {met,min,kcal:g.k||Math.round(met*weight()*min/60),garmin:!!g.k,load:g.b||0}}
+function stats(e){
+ if(pid(e)==='j'){const w=e.walk||0,r=e.run||0,g=e.g?.j||{},min=w+r,met=min?(3.8*w+8*r)/min:3.8;return {met,min,kcal:g.k||Math.round((3.8*w+8*r)*weight()/60),garmin:!!g.k,load:g.b||0}}const l=items(e),n=l.filter((x,i)=>e.done[id(e,i)]).length,met=load_[pid(e)][0],min=dur(e)*n/l.length;const g=e.g?.[pid(e)]||{};return {met,min,kcal:g.k||Math.round(met*weight()*min/60),garmin:!!g.k,load:g.b||0}}
 // WHO-Zählweise: mittlere Minuten einfach, anstrengende doppelt
 function weekPoints(){let p=0,kcal=0,load=0,d=new Date();d.setHours(12);for(let i=0;i<7;i++){const e=log[key(d)];if(e){const x=stats(e);kcal+=x.kcal;load+=x.load;p+=x.met>=6?2*x.min:x.met>=3?x.min:0}d.setDate(d.getDate()-1)}return {p:Math.round(p),kcal,load}}
 const days=['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -94,19 +95,20 @@ function render(){
   b.onclick=ev=>{ev.preventDefault();open_=open_===me?null:me;timer={id:me,t0:0,base:0,goal:seconds(what)};render()};
   t.append(b);if(open_===me)t.append(panel(name,what));
   c.append(box,t);return c}));
- const x=stats(e),w=weekPoints();
+ const x=stats(e),w=weekPoints(),isRun=pid(e)==='j';
  $('#kcal').textContent=!weight()&&!x.garmin?'Für Kalorien: Gewicht unter „Verlauf“ eintragen':'Verbrauch heute: '+(x.garmin?x.kcal+' kcal (Garmin)':'ca. '+x.kcal+' kcal');
  $('#gk').value=e.g?.[pid(e)]?.k||'';$('#gb').value=e.g?.[pid(e)]?.b||'';
- $('#level').textContent='Belastung: '+level(x.met)+' ('+String(x.met).replace('.',',')+' MET)';
- $('#dur').value=dur(e);$('#kg').value=weight()||'';
+ $('#level').textContent=isRun&&!x.min?'Minuten unten eintragen':'Belastung: '+level(x.met)+' ('+String(Math.round(x.met*10)/10).replace('.',',')+' MET)';
+ $('#dur').value=dur(e);$('#durBox').hidden=isRun;$('#runBox').hidden=!isRun;$('#walk').value=e.walk||'';$('#run').value=e.run||'';$('#kg').value=weight()||'';
  $('#wk').textContent='Letzte 7 Tage: '+w.p+' Ausdauerminuten · ca. '+w.kcal+' kcal'+(w.load?' · Garmin-Belastung '+w.load:'');
- $('#week').replaceChildren(el('h2',week()===bike?'Rad-Saison (April–Oktober)':'Winterplan (ab April mehr Rad)'),...[1,2,3,4,5,6,0].map(d=>{const c=el('div',null,'card');const [m,min]=load_[week()[d]],t=el('div');t.append(el('div',plan[week()[d]].t),el('div',min+' Min. · ca. '+Math.round(m*weight()*min/60)+' kcal · '+level(m),'muted'));c.append(el('b',days[d]),t);return c}));
- const keys=Object.keys(log).sort().reverse().filter(k=>(Object.values(log[k].done).some(Boolean)||log[k].g)).slice(0,30);
+ $('#week').replaceChildren(el('h2',week()===bike?'Rad-Saison (April–Oktober)':'Winterplan (ab April mehr Rad)'),...[1,2,3,4,5,6,0].map(d=>{const c=el('div',null,'card');const [m,min]=load_[week()[d]],t=el('div');t.append(el('div',plan[week()[d]].t),el('div','jrgv'.includes(week()[d])?'Dauer nach Lust und Zeit':min+' Min. · '+level(m),'muted'));c.append(el('b',days[d]),t);return c}));
+ const keys=Object.keys(log).sort().reverse().filter(k=>(Object.values(log[k].done).some(Boolean)||log[k].g||log[k].walk||log[k].run)).slice(0,30);
  $('#hist').replaceChildren(el('h2','Letzte Tage'),...(keys.length?keys.map(k=>{const x=log[k],y=stats(x),c=el('div',null,'card');c.append(el('b',k.split('-').reverse().join('.')),el('div',(x.short?'Kurzprogramm':plan[x.p].t)+(' · '+Math.round(y.min)+' Min. · ca. '+y.kcal+' kcal'+(y.load?' · Belastung '+y.load:''))+(x.ok?' ✅':'')));return c}):[el('p','Noch keine Einträge.','muted')]));
 }
 Object.entries(plan).forEach(([k,v])=>$('#pick').append(new Option(v.t,k)));
 $('#dur').onchange=ev=>{const e=entry();(e.dur||={})[pid(e)]=Math.max(0,Number(ev.target.value)||0);save()};
 for(const [i,f] of [['#gk','k'],['#gb','b']])$(i).onchange=ev=>{const e=entry();((e.g||={})[pid(e)]||={})[f]=Math.max(0,Number(ev.target.value)||0);save()};
+for(const f of ['walk','run'])$('#'+f).onchange=ev=>{entry()[f]=Math.max(0,Number(ev.target.value)||0);save()};
 $('#kg').onchange=ev=>{localStorage.setItem(P+'kg',ev.target.value);render()};
 $('#pick').onchange=ev=>{const e=entry();e.p=ev.target.value;save()};
 for(const [id,s] of [['#full',false],['#short',true]])$(id).onclick=()=>{const e=entry();if(e.short!==s){e.short=s;save()}};
