@@ -18,19 +18,13 @@ nav button{padding:12px 2px;font-size:14px}#month{flex:2;text-align:center;align
 #grid button{padding:6px 0;min-height:58px;font-size:13px;line-height:1.35}#grid button small{display:block;font-size:10px;color:#a5bab1}#grid button.now{border-color:#2fbf87;border-width:2px}#grid button.sel{background:#1f8a63}
 input[type=time]{width:100%}
 [hidden]{display:none!important}#eday{display:block;margin-bottom:8px}
+dialog{width:min(90%,380px);background:#172520;color:#f4f7f5;border:1px solid #2fbf87;border-radius:18px;padding:18px}dialog::backdrop{background:#000b}
 </style></head><body><main>
 <h1>Mein Training</h1><div class="muted" id="streak"></div>
-<nav><button data-v="today" class="on">Heute</button><button data-v="week">Woche</button><button data-v="cal">Kalender</button><button data-v="log">Verlauf</button></nav>
-<section id="today">
- <select id="pick" aria-label="Programm wählen"></select>
- <div class="row"><button id="full">Normal</button><button id="short">Kurz (10 Min.)</button></div>
- <div class="muted" id="prog"></div><div class="track"><div class="fill" id="fill"></div></div>
- <div id="list"></div>
- <div class="card"><div><b id="kcal"></b><div class="muted" id="level"></div><label class="muted" id="durBox">Dauer heute (Min.) <input type="number" id="dur" min="0" max="600"></label><div id="runBox"><label class="muted">Gegangen (Min.)<input type="number" id="walk" min="0" max="600"></label><label class="muted">Gejoggt (Min.)<input type="number" id="run" min="0" max="600"></label></div><label class="muted">Kalorien laut Garmin (falls vorhanden)<input type="number" id="gk" min="0"></label><label class="muted">Belastung laut Garmin<input type="number" id="gb" min="0"></label></div></div>
- <p class="muted">Ruhig und sauber ausführen. Bei Schmerzen abbrechen; Stechen, Ausstrahlen ins Bein oder Taubheit ärztlich abklären lassen. Mit der Rolle nicht auf den unteren Rücken.</p>
-</section>
+<nav><button data-v="cal" class="on">Start</button><button data-v="week">Woche</button><button data-v="log">Verlauf</button></nav>
 <section id="week" hidden></section>
-<section id="cal" hidden>
+<section id="cal">
+ <div class="card"><div><b id="quote"></b><button class="help" id="more">Noch ein Spruch</button></div></div>
  <div class="row"><button id="prev" aria-label="Voriger Monat">‹</button><b id="month"></b><button id="next" aria-label="Nächster Monat">›</button></div>
  <div id="grid"></div><p class="muted">Tag antippen, um den Termin zu ändern.</p>
  <div id="edit" class="card" hidden><div>
@@ -40,11 +34,25 @@ input[type=time]{width:100%}
   <button class="wide on" id="esave">Termin speichern</button>
   <a class="video" id="gcal" target="_blank" rel="noopener">📅 Mit Erinnerung in den Google Kalender</a>
  </div></div>
+ <h2>Heute abhaken</h2>
+ <select id="pick" aria-label="Programm wählen"></select>
+ <div class="row"><button id="full">Normal</button><button id="short">Kurz (10 Min.)</button></div>
+ <div class="muted" id="prog"></div><div class="track"><div class="fill" id="fill"></div></div>
+ <div id="list"></div>
+ <div class="card"><div><b id="kcal"></b><div class="muted" id="level"></div><label class="muted" id="durBox">Dauer heute (Min.) <input type="number" id="dur" min="0" max="600"></label><div id="runBox"><label class="muted">Gegangen (Min.)<input type="number" id="walk" min="0" max="600"></label><label class="muted">Gejoggt (Min.)<input type="number" id="run" min="0" max="600"></label></div><label class="muted">Kalorien laut Garmin (falls vorhanden)<input type="number" id="gk" min="0"></label><label class="muted">Belastung laut Garmin<input type="number" id="gb" min="0"></label></div></div>
+ <p class="muted">Ruhig und sauber ausführen. Bei Schmerzen abbrechen; Stechen, Ausstrahlen ins Bein oder Taubheit ärztlich abklären lassen. Mit der Rolle nicht auf den unteren Rücken.</p>
+
 </section>
 <section id="log" hidden><div class="card"><div><b id="wk"></b><div class="muted">Ziel laut WHO: mindestens 150 Ausdauerminuten pro Woche (anstrengende zählen doppelt), dazu 2 Tage Muskeltraining.</div><label class="muted">Gewicht (kg) <input type="number" id="kg" min="30" max="250"></label></div></div><div id="hist"></div>
  <button class="wide" id="backup">Sicherung speichern</button><button class="wide" id="restore">Sicherung laden</button><input type="file" id="file" accept=".json" hidden>
 </section>
-</main><script src="anim.js"></script><script>
+</main>
+<dialog id="ask">
+ <b>Hast du die Übung wirklich gemacht?</b><p id="askName" class="muted"></p>
+ <div id="askYN"><button class="wide on" id="yes">Ja, erledigt!</button><button class="wide" id="no">Nein, noch nicht</button></div>
+ <div id="askWhy" hidden><label class="muted">Was war der Grund?<select id="why"><option value="">Bitte wählen</option><option value="0">Keine Zeit</option><option value="1">Zu anstrengend</option><option value="2">Keine Lust</option><option value="3">Schmerzen oder unwohl</option></select></label><p id="answer"></p><button class="wide" id="closeAsk">Okay</button></div>
+</dialog>
+<dialog id="party"><div style="font-size:52px;text-align:center">🏆</div><p id="praise" style="text-align:center"></p><button class="wide on" id="closeParty">Weiter so!</button></dialog><script src="anim.js"></script><script>
 const $=s=>document.querySelector(s),P='mt-';
 // [Name, Vorgabe, Minutenfeld?]
 const warm=['Aufwärmen: locker gehen, Arme kreisen','3 Min.'];
@@ -98,6 +106,10 @@ function calendar(){
  if(!g.hidden){const from=new Date(y,m-1,d,...t.split(':').map(Number)),to=new Date(+from+36e5*.75),f=x=>key(x).replace(/-/g,'')+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';
   g.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Training: '+plan[p].t)+'&dates='+f(from)+'/'+f(to)}
 }
+const QUOTES=['Der erste Schritt zählt mehr als der perfekte Plan.','Zehn Minuten sind besser als null.','Dein Rücken dankt dir jede Wiederholung.','Heute für das Ich von morgen.','Regelmäßig schlägt hart.','Du musst nicht schnell sein, nur losgehen.','Ein Termin mit dir selbst ist auch ein Termin.','Nach dem Training hat es noch selten jemand bereut.','Kleine Schritte, lange Strecke.','April und Rad warten – bleib dran.','Fang an, die Lust kommt oft unterwegs.','Stark wird man an ganz normalen Tagen.'];
+let quote=Math.floor(Date.now()/864e5)%QUOTES.length,asked=null;
+const WHY=['Dann nimm das Kurzprogramm. 10 Minuten halten deine Serie.','Weniger Wiederholungen oder leichteres Gewicht sind völlig in Ordnung.','Mach nur die erste Übung. Danach darfst du neu entscheiden.','Dann lass diese Übung heute aus. Halten die Beschwerden an, lass sie ärztlich abklären.'];
+const PRAISE=['Stark! Heute alles geschafft.','Termin mit dir selbst eingehalten.','Sauber durchgezogen. Jetzt genieß den Feierabend.'];
 let log=load(),today,open_=null,timer={id:null,t0:0,base:0,goal:0};
 // Zeitvorgabe aus dem Text: "3 × 20–30 Sek.", "45 Sek. je Seite", "5 Min." (sonst Stoppuhr)
 const seconds=w=>{const m=w.match(/(\d+)\s*(Sek|Min)/);return m?m[1]*(m[2]==='Min'?60:1):0};
@@ -129,12 +141,14 @@ function render(){
  $('#pick').value=e.p;$('#pick').disabled=e.short;$('#full').className=e.short?'':'on';$('#short').className=e.short?'on':'';
  $('#prog').textContent=done+' von '+l.length+' erledigt';$('#fill').style.width=done/l.length*100+'%';
  $('#list').replaceChildren(...l.map(([name,what],i)=>{
-  const c=el('div',null,'card'),box=el('input'),t=el('div');box.type='checkbox';box.setAttribute('aria-label',name);box.checked=!!e.done[id(e,i)];box.onchange=()=>{e.done[id(e,i)]=box.checked;save(!box.checked)};
+  const c=el('div',null,'card'),box=el('input'),t=el('div');box.type='checkbox';box.setAttribute('aria-label',name);box.checked=!!e.done[id(e,i)];box.onchange=()=>{if(!box.checked){e.done[id(e,i)]=false;save(true);return}
+   box.checked=false;asked=id(e,i);$('#askName').textContent=name+' · '+what;$('#askYN').hidden=false;$('#askWhy').hidden=true;$('#why').value='';$('#answer').textContent='';$('#ask').showModal()};
   t.append(el('b',name),el('div',what,'muted'));
   const me=id(e,i),b=el('button',open_===me?'Schließen':'Ansehen und Timer','help');
   b.onclick=ev=>{ev.preventDefault();open_=open_===me?null:me;timer={id:me,t0:0,base:0,goal:seconds(what)};render()};
   t.append(b);if(open_===me)t.append(panel(name,what));
   c.append(box,t);return c}));
+ $('#quote').textContent=QUOTES[quote];
  calendar();
  const x=stats(e),w=weekPoints(),isRun=pid(e)==='j';
  $('#kcal').textContent=!weight()&&!x.garmin?'Für Kalorien: Gewicht unter „Verlauf“ eintragen':'Verbrauch heute: '+(x.garmin?x.kcal+' kcal (Garmin)':'ca. '+x.kcal+' kcal');
@@ -148,6 +162,12 @@ function render(){
 }
 Object.entries(plan).forEach(([k,v])=>{if(k!=='x'){$('#pick').append(new Option(v.t,k));$('#ep').append(new Option(v.t,k))}});
 $('#ep').append(new Option('Kein Termin (frei)','x'));
+$('#more').onclick=()=>{quote=(quote+1)%QUOTES.length;render()};
+$('#yes').onclick=()=>{const e=entry(),before=e.ok;e.done[asked]=true;$('#ask').close();save();if(!before&&e.ok){$('#praise').textContent=PRAISE[Math.floor(Math.random()*PRAISE.length)];$('#party').showModal()}};
+$('#no').onclick=()=>{$('#askYN').hidden=true;$('#askWhy').hidden=false};
+$('#why').onchange=ev=>$('#answer').textContent=WHY[ev.target.value]||'';
+$('#closeAsk').onclick=()=>$('#ask').close();
+$('#closeParty').onclick=()=>$('#party').close();
 $('#prev').onclick=()=>{shown.setMonth(shown.getMonth()-1);sel=null;render()};
 $('#next').onclick=()=>{shown.setMonth(shown.getMonth()+1);sel=null;render()};
 $('#esave').onclick=()=>{appt[sel]={p:$('#ep').value,t:$('#et').value};localStorage.setItem(P+'appt',JSON.stringify(appt));
