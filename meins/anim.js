@@ -30,8 +30,8 @@ gesaess:['40,62 52,72 84,108 116,84 130,116 112,100 100,88 36,94 30,118 36,94 30
 schenkel:['34,80 48,90 98,104 128,108 160,112 128,108 160,112 48,118 70,118 48,118 70,118','58,80 72,90 122,104 152,108 184,112 152,108 184,112 72,118 94,118 72,118 94,118',3]
 };
 // Geräte dazu: Rolle, Räder, Ruderschiene
-const C=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#e0a458" stroke-width="4"/>`;
-const PROPS={ruecken:C(68,119,8),gesaess:C(93,118,9),schenkel:C(128,118,9),rad:C(72,108,19)+C(152,108,19),rudern:'<path d="M50 112H160" stroke="#e0a458" stroke-width="4"/>'};
+const C=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#c08462" stroke-width="4"/>`;
+const PROPS={ruecken:C(68,119,8),gesaess:C(93,118,9),schenkel:C(128,118,9),rad:C(72,108,19)+C(152,108,19),rudern:'<path d="M50 112H160" stroke="#c08462" stroke-width="4"/>'};
 // erster Treffer im Übungsnamen gewinnt
 const MAP=[['Rolle: oberer','ruecken'],['Rolle: Gesäß','gesaess'],['Rolle','schenkel'],['Seitlage','brust'],['Katze','katze'],['Hüftbeuger','huefte'],['Beinrückseite','bein'],['Beine und Rücken','bein'],['Waden','waden'],['Kurz dehnen','huefte'],['Aufwärmen','kreisen'],['Band auseinander','band'],['Kreuzheben','kreuz'],['Rudern mit Hanteln','vorgebeugt'],['Rudern mit Band','rudern'],['udern','rudern'],['Vierfüßler','vierfuss'],['Beckenheben','bruecke'],['Kniebeugen','beuge'],['Unterarmstütz','stuetz'],['Seitstütz','seit'],['Liegestütze','liege'],['Dead Bug','deadbug'],['Ausfallschritte','ausfall'],['Schulterdrücken','schulter'],['Radtour','rad'],['joggen','joggen'],['Joggen','joggen'],['ehen','gehen']];
 const animFor=n=>MAP.find(m=>n.includes(m[0]))?.[1];
@@ -40,5 +40,5 @@ function figur(k){
  const parts=s=>{const p=s.split(' ');const [h,n,hip,k1,f1,k2,f2,e1,h1,e2,h2]=p;const [x,y]=h.split(',').map(Number);
   return {x,y,d:`M${n} L${hip} M${hip} L${k1} L${f1} M${hip} L${k2} L${f2} M${n} L${e1} L${h1} M${n} L${e2} L${h2}`}};
  const A=parts(a),B=parts(b),an=(n,x,y)=>`<animate attributeName="${n}" values="${x};${y};${x}" dur="${dur}s" repeatCount="indefinite"/>`;
- return `<svg viewBox="0 0 200 135" role="img" aria-label="Bewegte Strichfigur zur Übung"><line x1="0" y1="129" x2="200" y2="129" stroke="#3b5348" stroke-width="3"/>${PROPS[k]||''}<path d="${A.d}" fill="none" stroke="#8fd6b5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${an('d',A.d,B.d)}</path><circle cx="${A.x}" cy="${A.y}" r="11" fill="#8fd6b5">${an('cx',A.x,B.x)}${an('cy',A.y,B.y)}</circle></svg>`;
+ return `<svg viewBox="0 0 200 135" role="img" aria-label="Bewegte Strichfigur zur Übung"><line x1="0" y1="129" x2="200" y2="129" stroke="#d6d1c6" stroke-width="3"/>${PROPS[k]||''}<path d="${A.d}" fill="none" stroke="#35544d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${an('d',A.d,B.d)}</path><circle cx="${A.x}" cy="${A.y}" r="11" fill="#35544d">${an('cx',A.x,B.x)}${an('cy',A.y,B.y)}</circle></svg>`;
 }
