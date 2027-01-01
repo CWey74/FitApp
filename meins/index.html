@@ -39,7 +39,7 @@ dialog{width:min(90%,380px);background:var(--bg);color:var(--ink);border:1px sol
  <div id="grid"></div>
  <dialog id="edit" aria-labelledby="eday">
   <b id="eday"></b><div class="muted" id="estat"></div>
-  <ul id="prevList"></ul>
+  <div id="prevList"></div>
   <div id="todayBox">
  <select id="pick" aria-label="Programm wählen"></select>
  <div class="row"><button id="full">Normal</button><button id="short">Kurz (10 Min.)</button></div>
@@ -114,7 +114,7 @@ function calendar(){
   const b=el('button',null,[k===key()?'now':'',ok?'done':'',past&&!ok?'past':''].join(' '));b.append(String(d.getDate()));
   b.setAttribute('aria-label',d.getDate()+'. '+(p==='x'?'frei':p?plan[p].t:'')+(ok?', erledigt':''));
   if(p){b.style.setProperty('--c',LOOK[p][1]);b.append(el('i',ok?'✅':LOOK[p][0]),el('small',p==='x'?'frei':timeOf(k)))}
-  b.onclick=()=>{sel=k;$('#ep').value=log[k]?.ok?log[k].p:planned(day);if(k===key()){render();if(appt[k]?.p!=='x')$('#ep').value=log[k].p}$('#et').value=timeOf(k);sheet();$('#edit').showModal()};
+  b.onclick=()=>{sel=k;open_=null;timer={id:null,t0:0,base:0,goal:0};$('#ep').value=log[k]?.ok?log[k].p:planned(day);if(k===key()){render();if(appt[k]?.p!=='x')$('#ep').value=log[k].p}$('#et').value=timeOf(k);sheet();$('#edit').showModal()};
   cells.push(b)}
  $('#grid').replaceChildren(...cells);
 }
@@ -124,7 +124,9 @@ function sheet(){
  $('#eday').textContent=LOOK[p][0]+' '+day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
  $('#estat').textContent=e?.ok?'✅ Geschafft':sel<key()?'Nicht abgeschlossen':sel===key()?'Heute · noch offen':'Geplant';
  const isToday=sel===key();$('#todayBox').hidden=!isToday;$('#epBox').hidden=isToday;
- $('#prevList').replaceChildren(...(p==='x'||isToday?[]:plan[p].l).map(([n,w])=>{const li=el('li',n);li.append(el('span',w));return li}));
+ $('#prevList').replaceChildren(...(p==='x'||isToday?[]:plan[p].l).map(([n,w],i)=>{const me='p'+sel+p+i,c=el('div',null,'card'),t=el('div'),h=el('button',open_===me?'Schließen':'Ansehen und Timer','help');
+  h.onclick=()=>{open_=open_===me?null:me;timer={id:me,t0:0,base:0,goal:seconds(w)};render()};
+  t.append(el('b',n),el('div',w,'muted'),h);if(open_===me)t.append(panel(n,w));c.append(t);return c}));
  const g=$('#gcal');g.hidden=p==='x'||!t||sel<key();
  if(!g.hidden){const from=new Date(day);from.setHours(...t.split(':').map(Number));const to=new Date(+from+36e5*.75),f=x=>key(x).replace(/-/g,'')+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';
   g.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Training: '+plan[p].t)+'&dates='+f(from)+'/'+f(to)}
